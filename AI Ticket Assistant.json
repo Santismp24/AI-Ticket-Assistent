@@ -1,0 +1,189 @@
+{
+  "name": "AI Ticket Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hello! I'm your AI ticket assistant.  How can I help you today?",
+        "options": {
+          "inputPlaceholder": "Ask me about tickets...",
+          "loadPreviousSession": "memory",
+          "showWelcomeScreen": true,
+          "getStarted": "Start chatting",
+          "subtitle": "Get help with your support tickets",
+          "title": "Ticket Assistant"
+        }
+      },
+      "id": "c9641bb7-3ef4-48a8-839c-5adfedfea9f7",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        304
+      ],
+      "webhookId": "c47d2b41-63fe-487c-85c9-518c794ee7af"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Analyze this support request: {{$json.chatInput}}\n\nReturn only valid JSON with:\ncategory, priority, status, summary, suggested_solution.\n\nstatus must be \"new\".\npriority must be Low, Medium or High.",
+          "maxIterations": 10
+        }
+      },
+      "id": "b5828bf1-901f-4622-9653-228cb5b5e617",
+      "name": "Ticket Assistant Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        592,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxOutputTokens": 2000,
+          "temperature": 0.3
+        }
+      },
+      "id": "59920c20-925f-4f92-915d-e771be60eafd",
+      "name": "Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        600,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        944,
+        304
+      ],
+      "id": "2b812da7-7002-465f-b1da-34535a7f7940",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"category\": \"string\",\n  \"priority\": \"string\",\n  \"status\": \"string\",\n  \"summary\": \"string\",\n  \"suggested_solution\": \"string\"\n}"
+      },
+      "id": "bca1c5ac-3bea-46c7-801b-b77c292c7014",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        728,
+        528
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        312,
+        528
+      ],
+      "id": "76a2d90f-a039-440a-8588-d1325f548fc8",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "Ticket Assistant Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ticket Assistant Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket Assistant Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Ticket Assistant Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Chat Trigger",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "da1ca2f1-4b1d-4f8b-a29e-15cf3e9f5453",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "517b7094bd7d5ec1d6e2c326e26dd99dd3206d74266ef05c50208d2d24224af6"
+  },
+  "id": "T5Jv58c0jhQXvnPy",
+  "tags": []
+}
